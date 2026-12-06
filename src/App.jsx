@@ -509,6 +509,18 @@ export default function App() {
     }
   };
 
+  const handleTriggerAiMessageToAll = async () => {
+    setIsTriggeringCron(true);
+    try {
+      const res = await api.post("/admin/notifications/trigger-ai-message");
+      showToast(res.data?.message || "AI messages auto-sent to all users! 💌");
+    } catch (err) {
+      showToast("AI message broadcast error: " + (err.response?.data?.message || err.message));
+    } finally {
+      setIsTriggeringCron(false);
+    }
+  };
+
   const fetchCronJobStatus = async () => {
     try {
       const res = await api.get("/admin/cron/job-status");
@@ -1271,14 +1283,24 @@ export default function App() {
                     </p>
                   </div>
 
-                  <button
-                    onClick={handleTriggerAutoNotification}
-                    disabled={isTriggeringCron}
-                    className="px-4 py-2.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-pink-500/25 transition shrink-0"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isTriggeringCron ? "animate-spin" : ""}`} />
-                    {isTriggeringCron ? "Dispatching Check-Ins..." : "Run Auto-Trigger Job Now"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={handleTriggerAiMessageToAll}
+                      disabled={isTriggeringCron}
+                      className="px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-500/25 transition shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {isTriggeringCron ? "Sending..." : "Trigger AI Message (All Users)"}
+                    </button>
+                    <button
+                      onClick={handleTriggerAutoNotification}
+                      disabled={isTriggeringCron}
+                      className="px-4 py-2.5 bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-pink-500/25 transition shrink-0"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isTriggeringCron ? "animate-spin" : ""}`} />
+                      {isTriggeringCron ? "Dispatching Check-Ins..." : "Run Auto-Trigger Job Now"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/5 text-xs">
