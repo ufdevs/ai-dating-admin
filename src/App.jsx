@@ -127,6 +127,8 @@ export default function App() {
     personalityTraits: ["sweet", "playful", "romantic"],
     interests: ["travel", "music", "movies"],
     voiceStyle: "sweet",
+    conversationStyle: "sweet_romantic",
+    regionalSlang: "",
     accentColor: "#FF4B72",
     language: ["en", "hi"],
     isPremium: false,
@@ -4769,7 +4771,11 @@ export default function App() {
                     className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none"
                   >
                     <option value="romantic-partner">Romantic Partner</option>
+                    <option value="best-friend">Best Friend</option>
+                    <option value="mentor">Mentor</option>
+                    <option value="playful-companion">Playful Companion</option>
                     <option value="playful-flirt">Playful Flirt</option>
+                    <option value="intellectual">Intellectual</option>
                     <option value="intellectual-peer">Intellectual Peer</option>
                     <option value="caring-listener">Caring Listener</option>
                   </select>
@@ -4899,7 +4905,42 @@ export default function App() {
                     <option value="playful">Playful & Witty</option>
                     <option value="deep">Deep & Calming</option>
                     <option value="confident">Confident & Sassy</option>
+                    <option value="soft-feminine">Soft Feminine</option>
+                    <option value="warm-masculine">Warm Masculine</option>
+                    <option value="energetic">Energetic</option>
+                    <option value="calm-deep">Calm Deep</option>
+                    <option value="neutral">Neutral</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-white/70 mb-1">Conversation Style</label>
+                  <select
+                    value={personaForm.conversationStyle || "sweet_romantic"}
+                    onChange={(e) => setPersonaForm({ ...personaForm, conversationStyle: e.target.value })}
+                    className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none"
+                  >
+                    <option value="sweet_romantic">Sweet & Romantic</option>
+                    <option value="bold_flirty">Bold & Flirty</option>
+                    <option value="playful_roast">Playful Roast & Banter</option>
+                    <option value="tsundere_sassy">Sassy Tsundere</option>
+                    <option value="intellectual_deep">Intellectual & Deep</option>
+                    <option value="dominating_confident">Commanding & Confident</option>
+                    <option value="energetic_bubbly">Energetic & Bubbly</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-white/70 mb-1">Regional Slang / Dialect (Optional)</label>
+                  <input
+                    type="text"
+                    value={personaForm.regionalSlang || ""}
+                    onChange={(e) => setPersonaForm({ ...personaForm, regionalSlang: e.target.value })}
+                    placeholder="e.g. Mumbai Hinglish, British banter, LatAm Spanish..."
+                    className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-pink-500"
+                  />
                 </div>
 
                 <div>
