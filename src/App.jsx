@@ -381,28 +381,37 @@ export default function App() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      // Fetch system config in parallel with the active tab's data instead of blocking sequentially
+      const cfgPromise = api.get("/admin/system-config").catch(() => null);
+
+      let tabPromise = Promise.resolve();
       if (activeTab === "dashboard") {
-        const [dashRes, cronRes] = await Promise.all([
+        tabPromise = Promise.all([
           api.get("/admin/dashboard-stats"),
           api.get("/admin/cron/job-status").catch(() => null),
-        ]);
-        if (dashRes.data?.success) setStats(dashRes.data.data);
-        if (cronRes?.data?.success) setCronJobStatus(cronRes.data.data);
+        ]).then(([dashRes, cronRes]) => {
+          if (dashRes.data?.success) setStats(dashRes.data.data);
+          if (cronRes?.data?.success) setCronJobStatus(cronRes.data.data);
+        });
       } else if (activeTab === "personas") {
-        const res = await api.get(`/admin/personas?page=${personaPage}&limit=12&search=${personaSearch}`);
-        if (res.data?.success) {
-          setPersonas(res.data.data.personas || []);
-          setPersonaTotalPages(res.data.data.totalPages || 1);
-          setPersonaTotal(res.data.data.total || 0);
-        }
+        tabPromise = api.get(`/admin/personas?page=${personaPage}&limit=12&search=${personaSearch}`).then((res) => {
+          if (res.data?.success) {
+            setPersonas(res.data.data.personas || []);
+            setPersonaTotalPages(res.data.data.totalPages || 1);
+            setPersonaTotal(res.data.data.total || 0);
+          }
+        });
       } else if (activeTab === "users") {
-        const res = await api.get(
-          `/admin/users?page=${userPage}&limit=15&search=${userSearch}&tier=${userTierFilter}&activityStatus=${userActivityFilter}`
-        );
-        if (res.data?.success) {
-          setUsers(res.data.data.users || []);
-          setUserTotalPages(res.data.data.totalPages || 1);
-        }
+        tabPromise = api
+          .get(
+            `/admin/users?page=${userPage}&limit=15&search=${userSearch}&tier=${userTierFilter}&activityStatus=${userActivityFilter}`
+          )
+          .then((res) => {
+            if (res.data?.success) {
+              setUsers(res.data.data.users || []);
+              setUserTotalPages(res.data.data.totalPages || 1);
+            }
+          });
       } else if (activeTab === "conversations") {
         const queryParams = new URLSearchParams({
           page: convPage,
@@ -411,61 +420,61 @@ export default function App() {
           personaId: convPersonaFilter,
           userId: convUserFilter,
         }).toString();
-        const [convRes, personaRes] = await Promise.all([
+        tabPromise = Promise.all([
           api.get(`/admin/conversations?${queryParams}`),
           personas.length === 0 ? api.get("/admin/personas?limit=100") : Promise.resolve(null),
-        ]);
-        if (convRes.data?.success) {
-          setConversations(convRes.data.data.sessions || []);
-          setConvTotalPages(convRes.data.data.totalPages || 1);
-          setConvTotal(convRes.data.data.total || 0);
-        }
-        if (personaRes?.data?.success) {
-          setPersonas(personaRes.data.data.personas || []);
-        }
+        ]).then(([convRes, personaRes]) => {
+          if (convRes.data?.success) {
+            setConversations(convRes.data.data.sessions || []);
+            setConvTotalPages(convRes.data.data.totalPages || 1);
+            setConvTotal(convRes.data.data.total || 0);
+          }
+          if (personaRes?.data?.success) {
+            setPersonas(personaRes.data.data.personas || []);
+          }
+        });
       } else if (activeTab === "subscriptions") {
-        const res = await api.get(`/admin/subscriptions?page=${subPage}&limit=15`);
-        if (res.data?.success) {
-          setSubscriptionsList(res.data.data.subscriptions || []);
-          setSubTotalPages(res.data.data.totalPages || 1);
-          setSubTotal(res.data.data.total || 0);
-        }
+        tabPromise = api.get(`/admin/subscriptions?page=${subPage}&limit=15`).then((res) => {
+          if (res.data?.success) {
+            setSubscriptionsList(res.data.data.subscriptions || []);
+            setSubTotalPages(res.data.data.totalPages || 1);
+            setSubTotal(res.data.data.total || 0);
+          }
+        });
       } else if (activeTab === "moderation") {
-        const [repRes, helpRes] = await Promise.all([
+        tabPromise = Promise.all([
           api.get(`/admin/reports?page=${reportsPage}&limit=15`),
           api.get(`/admin/help-requests?page=${helpPage}&limit=15`),
-        ]);
-        if (repRes.data?.success) {
-          setReports(repRes.data.data.reports || []);
-          setReportsTotalPages(repRes.data.data.totalPages || 1);
-          setReportsTotal(repRes.data.data.total || 0);
-        }
-        if (helpRes.data?.success) {
-          setHelpRequests(helpRes.data.data.requests || []);
-          setHelpTotalPages(helpRes.data.data.totalPages || 1);
-          setHelpTotal(helpRes.data.data.total || 0);
-        }
+        ]).then(([repRes, helpRes]) => {
+          if (repRes.data?.success) {
+            setReports(repRes.data.data.reports || []);
+            setReportsTotalPages(repRes.data.data.totalPages || 1);
+            setReportsTotal(repRes.data.data.total || 0);
+          }
+          if (helpRes.data?.success) {
+            setHelpRequests(helpRes.data.data.requests || []);
+            setHelpTotalPages(helpRes.data.data.totalPages || 1);
+            setHelpTotal(helpRes.data.data.total || 0);
+          }
+        });
       } else if (activeTab === "broadcast") {
-        const notifRes = await api.get(`/admin/notifications?page=${notifPage}&limit=15`).catch(() => null);
-        if (notifRes?.data?.success) {
-          setNotificationLogs(notifRes.data.data.logs || []);
-          setNotifTotalPages(notifRes.data.data.pagination?.totalPages || 1);
-          setNotifTotal(notifRes.data.data.pagination?.total || 0);
-        }
+        tabPromise = api.get(`/admin/notifications?page=${notifPage}&limit=15`).catch(() => null).then((notifRes) => {
+          if (notifRes?.data?.success) {
+            setNotificationLogs(notifRes.data.data.logs || []);
+            setNotifTotalPages(notifRes.data.data.pagination?.totalPages || 1);
+            setNotifTotal(notifRes.data.data.pagination?.total || 0);
+          }
+        });
       } else if (activeTab === "admob") {
-        const adRes = await api.get("/admin/ads/analytics").catch(() => null);
-        if (adRes?.data?.data || adRes?.data?.success) setAdAnalytics(adRes.data.data || adRes.data);
-      } else if (activeTab === "adlogs") {
-        fetchAdLogs();
-        fetchAdDiagnostics();
+        tabPromise = api.get("/admin/ads/analytics").catch(() => null).then((adRes) => {
+          if (adRes?.data?.data || adRes?.data?.success) setAdAnalytics(adRes.data.data || adRes.data);
+        });
       } else if (activeTab === "ai") {
-        fetchAiAnalytics();
-        fetchAiLogs();
+        tabPromise = Promise.all([fetchAiAnalytics(), fetchAiLogs()]);
       }
 
-      // Always fetch latest system config
-      const cfgRes = await api.get("/admin/system-config");
-      if (cfgRes.data?.success) {
+      const [, cfgRes] = await Promise.all([tabPromise, cfgPromise]);
+      if (cfgRes?.data?.success) {
         setSysConfig((prev) => ({ ...prev, ...cfgRes.data.data }));
       }
     } catch (err) {
