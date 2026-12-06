@@ -209,6 +209,8 @@ export default function App() {
   const [userSearch, setUserSearch] = useState("");
   const [userTierFilter, setUserTierFilter] = useState("");
   const [userActivityFilter, setUserActivityFilter] = useState(""); // dau, wau, mau, inactive
+  const [userStartDate, setUserStartDate] = useState("");
+  const [userEndDate, setUserEndDate] = useState("");
   const [userPage, setUserPage] = useState(1);
   const [userTotalPages, setUserTotalPages] = useState(1);
   const [userToDelete, setUserToDelete] = useState(null); // Single user deletion modal
@@ -227,6 +229,8 @@ export default function App() {
   const [convPersonaFilter, setConvPersonaFilter] = useState("");
   const [convUserFilter, setConvUserFilter] = useState("");
   const [convUserName, setConvUserName] = useState("");
+  const [convStartDate, setConvStartDate] = useState("");
+  const [convEndDate, setConvEndDate] = useState("");
   const [convPage, setConvPage] = useState(1);
   const [convTotalPages, setConvTotalPages] = useState(1);
   const [convTotal, setConvTotal] = useState(0);
@@ -235,11 +239,15 @@ export default function App() {
 
   // Subscriptions list
   const [subscriptionsList, setSubscriptionsList] = useState([]);
+  const [subStartDate, setSubStartDate] = useState("");
+  const [subEndDate, setSubEndDate] = useState("");
   const [subPage, setSubPage] = useState(1);
   const [subTotalPages, setSubTotalPages] = useState(1);
   const [subTotal, setSubTotal] = useState(0);
 
   // Moderation & Support
+  const [modStartDate, setModStartDate] = useState("");
+  const [modEndDate, setModEndDate] = useState("");
   const [reports, setReports] = useState([]);
   const [reportsPage, setReportsPage] = useState(1);
   const [reportsTotalPages, setReportsTotalPages] = useState(1);
@@ -286,6 +294,8 @@ export default function App() {
   const [adLogsProviderFilter, setAdLogsProviderFilter] = useState("all");
   const [adLogsTypeFilter, setAdLogsTypeFilter] = useState("all");
   const [adLogsErrorCodeFilter, setAdLogsErrorCodeFilter] = useState("all");
+  const [adLogsStartDate, setAdLogsStartDate] = useState("");
+  const [adLogsEndDate, setAdLogsEndDate] = useState("");
   const [adLogsSearch, setAdLogsSearch] = useState("");
   const [adDiagnostics, setAdDiagnostics] = useState(null);
   const [selectedAdLog, setSelectedAdLog] = useState(null);
@@ -300,6 +310,8 @@ export default function App() {
   const [aiLogTotalPages, setAiLogTotalPages] = useState(1);
   const [aiProviderFilter, setAiProviderFilter] = useState("all");
   const [aiStatusFilter, setAiStatusFilter] = useState("all");
+  const [aiStartDate, setAiStartDate] = useState("");
+  const [aiEndDate, setAiEndDate] = useState("");
   const [aiSearch, setAiSearch] = useState("");
   const [isAiLogsLoading, setIsAiLogsLoading] = useState(false);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
@@ -406,10 +418,17 @@ export default function App() {
           }
         });
       } else if (activeTab === "users") {
+        const userParams = new URLSearchParams({
+          page: userPage,
+          limit: 15,
+          search: userSearch,
+          tier: userTierFilter,
+          activityStatus: userActivityFilter,
+          ...(userStartDate ? { startDate: userStartDate } : {}),
+          ...(userEndDate ? { endDate: userEndDate } : {}),
+        }).toString();
         tabPromise = api
-          .get(
-            `/admin/users?page=${userPage}&limit=15&search=${userSearch}&tier=${userTierFilter}&activityStatus=${userActivityFilter}`
-          )
+          .get(`/admin/users?${userParams}`)
           .then((res) => {
             if (res.data?.success) {
               setUsers(res.data.data.users || []);
@@ -423,6 +442,8 @@ export default function App() {
           search: convSearch,
           personaId: convPersonaFilter,
           userId: convUserFilter,
+          ...(convStartDate ? { startDate: convStartDate } : {}),
+          ...(convEndDate ? { endDate: convEndDate } : {}),
         }).toString();
         tabPromise = Promise.all([
           api.get(`/admin/conversations?${queryParams}`),
@@ -438,7 +459,13 @@ export default function App() {
           }
         });
       } else if (activeTab === "subscriptions") {
-        tabPromise = api.get(`/admin/subscriptions?page=${subPage}&limit=15`).then((res) => {
+        const subParams = new URLSearchParams({
+          page: subPage,
+          limit: 15,
+          ...(subStartDate ? { startDate: subStartDate } : {}),
+          ...(subEndDate ? { endDate: subEndDate } : {}),
+        }).toString();
+        tabPromise = api.get(`/admin/subscriptions?${subParams}`).then((res) => {
           if (res.data?.success) {
             setSubscriptionsList(res.data.data.subscriptions || []);
             setSubTotalPages(res.data.data.totalPages || 1);
@@ -446,9 +473,21 @@ export default function App() {
           }
         });
       } else if (activeTab === "moderation") {
+        const repParams = new URLSearchParams({
+          page: reportsPage,
+          limit: 15,
+          ...(modStartDate ? { startDate: modStartDate } : {}),
+          ...(modEndDate ? { endDate: modEndDate } : {}),
+        }).toString();
+        const helpParams = new URLSearchParams({
+          page: helpPage,
+          limit: 15,
+          ...(modStartDate ? { startDate: modStartDate } : {}),
+          ...(modEndDate ? { endDate: modEndDate } : {}),
+        }).toString();
         tabPromise = Promise.all([
-          api.get(`/admin/reports?page=${reportsPage}&limit=15`),
-          api.get(`/admin/help-requests?page=${helpPage}&limit=15`),
+          api.get(`/admin/reports?${repParams}`),
+          api.get(`/admin/help-requests?${helpParams}`),
         ]).then(([repRes, helpRes]) => {
           if (repRes.data?.success) {
             setReports(repRes.data.data.reports || []);
@@ -498,15 +537,23 @@ export default function App() {
     userPage,
     userTierFilter,
     userActivityFilter,
+    userStartDate,
+    userEndDate,
     subPage,
+    subStartDate,
+    subEndDate,
     personaPage,
     personaSearch,
     convPage,
     convSearch,
     convPersonaFilter,
     convUserFilter,
+    convStartDate,
+    convEndDate,
     reportsPage,
     helpPage,
+    modStartDate,
+    modEndDate,
     notifPage,
   ]);
 
@@ -820,6 +867,8 @@ export default function App() {
         adType: adLogsTypeFilter,
         errorCode: adLogsErrorCodeFilter,
         search: adLogsSearch,
+        ...(adLogsStartDate ? { startDate: adLogsStartDate } : {}),
+        ...(adLogsEndDate ? { endDate: adLogsEndDate } : {}),
       }).toString();
       const res = await api.get(`/admin/ads/logs?${query}`);
       if (res.data?.success) {
@@ -851,7 +900,7 @@ export default function App() {
       fetchAdLogs();
       fetchAdDiagnostics();
     }
-  }, [adLogsPage, adLogsEventFilter, adLogsProviderFilter, adLogsTypeFilter, adLogsErrorCodeFilter, activeTab]);
+  }, [adLogsPage, adLogsEventFilter, adLogsProviderFilter, adLogsTypeFilter, adLogsErrorCodeFilter, adLogsStartDate, adLogsEndDate, activeTab]);
 
   // 🤖 AI Provider Telemetry & Management Fetchers
   const fetchAiAnalytics = async () => {
@@ -877,6 +926,8 @@ export default function App() {
         provider: aiProviderFilter,
         status: aiStatusFilter,
         search: aiSearch.trim(),
+        ...(aiStartDate ? { startDate: aiStartDate } : {}),
+        ...(aiEndDate ? { endDate: aiEndDate } : {}),
       });
       const res = await api.get(`/admin/ai/logs?${params.toString()}`);
       if (res.data?.success) {
@@ -981,6 +1032,28 @@ export default function App() {
       fetchData();
     } catch (err) {
       showToast("Error updating report: " + err.message);
+    }
+  };
+
+  const handleDeleteReport = async (reportId) => {
+    if (!window.confirm("Permanently delete this safety report? This cannot be undone.")) return;
+    try {
+      await api.delete(`/admin/reports/${reportId}`);
+      showToast("Report permanently deleted");
+      fetchData();
+    } catch (err) {
+      showToast("Error deleting report: " + (err.response?.data?.message || err.message));
+    }
+  };
+
+  const handleDeleteHelpRequest = async (ticketId) => {
+    if (!window.confirm("Permanently delete this support ticket? This cannot be undone.")) return;
+    try {
+      await api.delete(`/admin/help-requests/${ticketId}`);
+      showToast("Ticket permanently deleted");
+      fetchData();
+    } catch (err) {
+      showToast("Error deleting ticket: " + (err.response?.data?.message || err.message));
     }
   };
 
@@ -1463,12 +1536,34 @@ export default function App() {
                       </div>
                     )}
 
+                    <input
+                      type="date"
+                      value={convStartDate}
+                      onChange={(e) => {
+                        setConvStartDate(e.target.value);
+                        setConvPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="From date"
+                    />
+                    <input
+                      type="date"
+                      value={convEndDate}
+                      onChange={(e) => {
+                        setConvEndDate(e.target.value);
+                        setConvPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="To date"
+                    />
                     <button
                       onClick={() => {
                         setConvSearch("");
                         setConvPersonaFilter("");
                         setConvUserFilter("");
                         setConvUserName("");
+                        setConvStartDate("");
+                        setConvEndDate("");
                         setConvPage(1);
                         fetchData();
                       }}
@@ -2159,6 +2254,26 @@ export default function App() {
                     <option value="error">Error</option>
                   </select>
 
+                  <input
+                    type="date"
+                    value={aiStartDate}
+                    onChange={(e) => {
+                      setAiStartDate(e.target.value);
+                      setAiLogPage(1);
+                    }}
+                    className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none"
+                    title="From date"
+                  />
+                  <input
+                    type="date"
+                    value={aiEndDate}
+                    onChange={(e) => {
+                      setAiEndDate(e.target.value);
+                      setAiLogPage(1);
+                    }}
+                    className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none"
+                    title="To date"
+                  />
                   <button
                     onClick={() => {
                       setAiLogPage(1);
@@ -2593,7 +2708,43 @@ export default function App() {
 
               {/* Subscriptions Table */}
               <div className="bg-[#161329] border border-white/5 rounded-2xl p-6 mt-6">
-                <h3 className="font-bold text-base mb-4">In-App Purchase Subscribers Audit</h3>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h3 className="font-bold text-base">In-App Purchase Subscribers Audit</h3>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      value={subStartDate}
+                      onChange={(e) => {
+                        setSubStartDate(e.target.value);
+                        setSubPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="From date"
+                    />
+                    <input
+                      type="date"
+                      value={subEndDate}
+                      onChange={(e) => {
+                        setSubEndDate(e.target.value);
+                        setSubPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="To date"
+                    />
+                    {(subStartDate || subEndDate) && (
+                      <button
+                        onClick={() => {
+                          setSubStartDate("");
+                          setSubEndDate("");
+                          setSubPage(1);
+                        }}
+                        className="px-2.5 py-1.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/60 transition"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -2886,7 +3037,39 @@ export default function App() {
                     className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-pink-500"
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="date"
+                    value={userStartDate}
+                    onChange={(e) => {
+                      setUserStartDate(e.target.value);
+                      setUserPage(1);
+                    }}
+                    className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                    title="Joined from"
+                  />
+                  <input
+                    type="date"
+                    value={userEndDate}
+                    onChange={(e) => {
+                      setUserEndDate(e.target.value);
+                      setUserPage(1);
+                    }}
+                    className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                    title="Joined to"
+                  />
+                  {(userStartDate || userEndDate) && (
+                    <button
+                      onClick={() => {
+                        setUserStartDate("");
+                        setUserEndDate("");
+                        setUserPage(1);
+                      }}
+                      className="px-2.5 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/60 transition"
+                    >
+                      Clear
+                    </button>
+                  )}
                   <select
                     value={userActivityFilter}
                     onChange={(e) => {
@@ -3497,7 +3680,7 @@ export default function App() {
             <div className="space-y-6">
               {/* 🛡️ Child Safety Reports & In-App Feedback Mechanism */}
               <div className="bg-[#161329] border border-white/5 rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className="font-bold text-base flex items-center gap-2">
                       <Shield className="w-5 h-5 text-red-400" /> Child Safety Standards, CSAE Reports & In-App Feedback
@@ -3506,9 +3689,46 @@ export default function App() {
                       Reports submitted via the Google Play Child Safety in-app feedback mechanism. Reviewed within 24h.
                     </p>
                   </div>
-                  <span className="px-3 py-1 bg-red-500/20 border border-red-500/30 text-red-300 rounded-full text-xs font-bold">
-                    {reports.filter((r) => r.status === "pending").length} Pending Review
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="date"
+                      value={modStartDate}
+                      onChange={(e) => {
+                        setModStartDate(e.target.value);
+                        setReportsPage(1);
+                        setHelpPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="From date"
+                    />
+                    <input
+                      type="date"
+                      value={modEndDate}
+                      onChange={(e) => {
+                        setModEndDate(e.target.value);
+                        setReportsPage(1);
+                        setHelpPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white/70 focus:outline-none focus:border-pink-500"
+                      title="To date"
+                    />
+                    {(modStartDate || modEndDate) && (
+                      <button
+                        onClick={() => {
+                          setModStartDate("");
+                          setModEndDate("");
+                          setReportsPage(1);
+                          setHelpPage(1);
+                        }}
+                        className="px-2.5 py-1.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/60 transition"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <span className="px-3 py-1 bg-red-500/20 border border-red-500/30 text-red-300 rounded-full text-xs font-bold">
+                      {reports.filter((r) => r.status === "pending").length} Pending Review
+                    </span>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -3613,6 +3833,13 @@ export default function App() {
                                       Dismiss
                                     </button>
                                   )}
+                                  <button
+                                    onClick={() => handleDeleteReport(r._id)}
+                                    className="p-1 bg-red-500/15 hover:bg-red-500/30 text-red-400 rounded transition"
+                                    title="Delete permanently"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
                                 </div>
                               </td>
                             </tr>
@@ -3687,14 +3914,23 @@ export default function App() {
                               </span>
                             </td>
                             <td>
-                              {t.status !== "resolved" && (
+                              <div className="flex items-center gap-1.5">
+                                {t.status !== "resolved" && (
+                                  <button
+                                    onClick={() => setReplyTicketId(t._id)}
+                                    className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-[11px]"
+                                  >
+                                    Reply
+                                  </button>
+                                )}
                                 <button
-                                  onClick={() => setReplyTicketId(t._id)}
-                                  className="px-2 py-1 bg-pink-500/20 text-pink-300 rounded text-[11px]"
+                                  onClick={() => handleDeleteHelpRequest(t._id)}
+                                  className="p-1 bg-red-500/15 hover:bg-red-500/30 text-red-400 rounded transition"
+                                  title="Delete permanently"
                                 >
-                                  Reply
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
-                              )}
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -4373,6 +4609,27 @@ export default function App() {
                       <option value="2">Code 2: NETWORK_ERROR</option>
                     </select>
 
+                    <input
+                      type="date"
+                      value={adLogsStartDate}
+                      onChange={(e) => {
+                        setAdLogsStartDate(e.target.value);
+                        setAdLogsPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/80 focus:outline-none focus:border-pink-500"
+                      title="From date"
+                    />
+                    <input
+                      type="date"
+                      value={adLogsEndDate}
+                      onChange={(e) => {
+                        setAdLogsEndDate(e.target.value);
+                        setAdLogsPage(1);
+                      }}
+                      className="bg-[#0E0C1C] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white/80 focus:outline-none focus:border-pink-500"
+                      title="To date"
+                    />
+
                     <button
                       onClick={() => {
                         setAdLogsPage(1);
@@ -4383,7 +4640,7 @@ export default function App() {
                       Apply
                     </button>
 
-                    {(adLogsSearch || adLogsEventFilter !== "all" || adLogsProviderFilter !== "all" || adLogsTypeFilter !== "all" || adLogsErrorCodeFilter !== "all") && (
+                    {(adLogsSearch || adLogsEventFilter !== "all" || adLogsProviderFilter !== "all" || adLogsTypeFilter !== "all" || adLogsErrorCodeFilter !== "all" || adLogsStartDate || adLogsEndDate) && (
                       <button
                         onClick={() => {
                           setAdLogsSearch("");
@@ -4391,6 +4648,8 @@ export default function App() {
                           setAdLogsProviderFilter("all");
                           setAdLogsTypeFilter("all");
                           setAdLogsErrorCodeFilter("all");
+                          setAdLogsStartDate("");
+                          setAdLogsEndDate("");
                           setAdLogsPage(1);
                         }}
                         className="px-3 py-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/60 hover:text-white transition"
