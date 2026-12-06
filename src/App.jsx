@@ -171,6 +171,10 @@ export default function App() {
     admobAppIdIos: "ca-app-pub-3940256099942544~1458002511",
     admobRewardedAdUnitId: "ca-app-pub-3940256099942544/5224354917",
     admobRewardedInterstitialAdUnitId: "ca-app-pub-3940256099942544/5354046379",
+    metaMediationEnabled: true,
+    metaAppId: "1611323500201626",
+    metaRewardedPlacementId: "",
+    metaInterstitialPlacementId: "",
     rewardedChatCredits: 5,
     rewardedCallMinutes: 2,
     rewardedInterstitialChatCredits: 3,
@@ -3987,6 +3991,61 @@ export default function App() {
                       className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono focus:outline-none focus:border-pink-500"
                     />
                     <span className="text-[10px] text-cyan-400/80 block mt-0.5">Must be created as 'Rewarded Interstitial' in AdMob (shown every 3 swipes in discovery)</span>
+                  </div>
+                </div>
+
+                {/* Meta Audience Network (Bidding) Config */}
+                <div className="pt-4 border-t border-white/10 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-bold text-sm text-blue-400">📘 Meta Audience Network (Bidding Mediation)</h4>
+                      <p className="text-xs text-white/50">
+                        Store your Meta App ID & Placement IDs for reference. Bidding itself is linked inside Google AdMob Mediation Groups using your AdMob Unit IDs above.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setSysConfig({ ...sysConfig, metaMediationEnabled: !sysConfig.metaMediationEnabled })}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
+                        sysConfig.metaMediationEnabled
+                          ? "bg-blue-500/20 text-blue-300 border border-blue-500/40"
+                          : "bg-white/10 text-white/50"
+                      }`}
+                    >
+                      {sysConfig.metaMediationEnabled ? "ENABLED" : "DISABLED"}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs text-white/70 mb-1">Meta App ID</label>
+                      <input
+                        type="text"
+                        value={sysConfig.metaAppId || ""}
+                        onChange={(e) => setSysConfig({ ...sysConfig, metaAppId: e.target.value })}
+                        placeholder="1611323500201626"
+                        className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-white/70 mb-1">Meta Rewarded Placement ID</label>
+                      <input
+                        type="text"
+                        value={sysConfig.metaRewardedPlacementId || ""}
+                        onChange={(e) => setSysConfig({ ...sysConfig, metaRewardedPlacementId: e.target.value })}
+                        placeholder="1611323500201626_xxxxxxxxxx"
+                        className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-white/70 mb-1">Meta Interstitial Placement ID</label>
+                      <input
+                        type="text"
+                        value={sysConfig.metaInterstitialPlacementId || ""}
+                        onChange={(e) => setSysConfig({ ...sysConfig, metaInterstitialPlacementId: e.target.value })}
+                        placeholder="1611323500201626_yyyyyyyyyy"
+                        className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
                   </div>
                 </div>
 
