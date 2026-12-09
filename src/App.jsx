@@ -312,6 +312,32 @@ export default function App() {
   const [aiStatusFilter, setAiStatusFilter] = useState("all");
   const [aiStartDate, setAiStartDate] = useState("");
   const [aiEndDate, setAiEndDate] = useState("");
+
+  // Faymas.in image browser state (inside Persona modal)
+  const [showFaymasPicker, setShowFaymasPicker] = useState(false);
+  const [faymasQuery, setFaymasQuery] = useState("");
+  const [faymasImages, setFaymasImages] = useState([]);
+  const [faymasCursor, setFaymasCursor] = useState(null);
+  const [faymasLoading, setFaymasLoading] = useState(false);
+
+  const loadFaymasImages = async (append = false) => {
+    setFaymasLoading(true);
+    try {
+      const params = new URLSearchParams({ limit: "20" });
+      if (faymasQuery.trim()) params.set("q", faymasQuery.trim());
+      if (append && faymasCursor) params.set("cursor", faymasCursor);
+      const res = await api.get(`/admin/faymas/feed?${params.toString()}`);
+      if (res.data?.success) {
+        const items = res.data.data.images || [];
+        setFaymasImages((prev) => (append ? [...prev, ...items] : items));
+        setFaymasCursor(res.data.data.nextCursor || null);
+      }
+    } catch (err) {
+      showToast("Failed loading Faymas images: " + (err.response?.data?.message || err.message));
+    } finally {
+      setFaymasLoading(false);
+    }
+  };
   const [aiSearch, setAiSearch] = useState("");
   const [isAiLogsLoading, setIsAiLogsLoading] = useState(false);
   const [showGeminiKey, setShowGeminiKey] = useState(false);
@@ -5129,13 +5155,108 @@ export default function App() {
 
               {/* Agent Multi-Photo Gallery for Profile */}
               <div className="bg-[#0E0C1C] border border-white/10 rounded-xl p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-xs font-semibold text-white/90">Agent Profile Gallery</span>
                     <span className="text-[11px] text-pink-400 ml-2">({personaForm.photos?.length || 0} photos)</span>
                   </div>
-                  <span className="text-[10px] text-white/40">Users can swipe through these photos in Discovery & Profile</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !showFaymasPicker;
+                        setShowFaymasPicker(next);
+                        if (next && faymasImages.length === 0) {
+                          loadFaymasImages(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40 text-[11px] font-semibold hover:bg-purple-500/30 transition"
+                    >
+                      {showFaymasPicker ? "Hide Faymas.in Picker" : "✨ Import from Faymas.in"}
+                    </button>
+                    <span className="text-[10px] text-white/40 hidden sm:inline">Swiped in Discovery & Profile</span>
+                  </div>
                 </div>
+
+                {showFaymasPicker && (
+                  <div className="bg-[#161329] border border-purple-500/30 rounded-xl p-3 space-y-2.5">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={faymasQuery}
+                        onChange={(e) => setFaymasQuery(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), loadFaymasImages(false))}
+                        placeholder="Search Faymas.in (e.g. portrait, indian, bikini, aesthetic)..."
+                        className="flex-1 bg-[#0E0C1C] border border-white/10 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-purple-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => loadFaymasImages(false)}
+                        disabled={faymasLoading}
+                        className="px-3 py-1.5 rounded-lg bg-purple-500 text-white text-xs font-semibold hover:bg-purple-600 disabled:opacity-50"
+                      >
+                        {faymasLoading ? "Loading..." : "Search"}
+                      </button>
+                    </div>
+                    {faymasImages.length > 0 && (
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1">
+                        {faymasImages.map((img) => {
+                          const alreadyAdded = personaForm.photos.includes(img.url);
+                          return (
+                            <div
+                              key={img.id + img.url}
+                              className="relative group rounded-lg overflow-hidden border border-white/10 bg-black/40 aspect-[3/4]"
+                            >
+                              <img src={img.url} alt={img.title || "Faymas"} className="w-full h-full object-cover" loading="lazy" />
+                              <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-1 p-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPersonaForm((prev) => ({
+                                      ...prev,
+                                      avatarUrl: img.url,
+                                      photos: prev.photos.includes(img.url) ? prev.photos : [img.url, ...prev.photos],
+                                    }));
+                                  }}
+                                  className="w-full py-1 rounded bg-pink-500 text-white text-[10px] font-bold"
+                                >
+                                  Set Avatar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!alreadyAdded) {
+                                      setPersonaForm((prev) => ({
+                                        ...prev,
+                                        photos: [...prev.photos, img.url],
+                                        avatarUrl: prev.avatarUrl || img.url,
+                                      }));
+                                    }
+                                  }}
+                                  className="w-full py-1 rounded bg-white/20 text-white text-[10px] font-semibold"
+                                >
+                                  {alreadyAdded ? "Added ✓" : "+ Gallery"}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {faymasCursor && (
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => loadFaymasImages(true)}
+                          disabled={faymasLoading}
+                          className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-white/80"
+                        >
+                          {faymasLoading ? "Loading..." : "Load More from Faymas.in"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex gap-2">
                   <input
