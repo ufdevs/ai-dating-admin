@@ -319,15 +319,58 @@ export default function App() {
   const [faymasImages, setFaymasImages] = useState([]);
   const [faymasCursor, setFaymasCursor] = useState(null);
   const [faymasLoading, setFaymasLoading] = useState(false);
+  const [faymasBlockedUrl, setFaymasBlockedUrl] = useState("");
+  const [aiGenRegion, setAiGenRegion] = useState("Mumbai, India (Hinglish)");
+  const [aiGenStyleHint, setAiGenStyleHint] = useState("");
+  const [aiGeneratingPersona, setAiGeneratingPersona] = useState(false);
+
+  const handleGenerateAiPersona = async () => {
+    setAiGeneratingPersona(true);
+    try {
+      const res = await api.post("/admin/personas/generate-ai", {
+        region: aiGenRegion,
+        gender: personaForm.gender || "female",
+        styleHint: aiGenStyleHint,
+      });
+      if (res.data?.success && res.data.data) {
+        const g = res.data.data;
+        setPersonaForm((prev) => ({
+          ...prev,
+          name: g.name || prev.name,
+          bio: g.bio || prev.bio,
+          relationshipDynamic: g.relationshipDynamic || prev.relationshipDynamic,
+          voiceStyle: g.voiceStyle || prev.voiceStyle,
+          conversationStyle: g.conversationStyle || prev.conversationStyle,
+          regionalSlang: g.regionalSlang || prev.regionalSlang,
+          accentColor: g.accentColor || prev.accentColor,
+          personalityTraits: Array.isArray(g.personalityTraits) && g.personalityTraits.length > 0 ? g.personalityTraits : prev.personalityTraits,
+          systemPromptTemplate: g.systemPromptTemplate || prev.systemPromptTemplate,
+        }));
+        if (g.imageSearchQuery) {
+          setFaymasQuery(g.imageSearchQuery);
+          setShowFaymasPicker(true);
+        }
+        showToast(`Generated ${g.name} (${g.regionalSlang || aiGenRegion})! Now pick or paste photos.`);
+      }
+    } catch (err) {
+      showToast("AI generation failed: " + (err.response?.data?.message || err.message));
+    } finally {
+      setAiGeneratingPersona(false);
+    }
+  };
 
   const loadFaymasImages = async (append = false) => {
     setFaymasLoading(true);
+    setFaymasBlockedUrl("");
     try {
       const params = new URLSearchParams({ limit: "20" });
       if (faymasQuery.trim()) params.set("q", faymasQuery.trim());
       if (append && faymasCursor) params.set("cursor", faymasCursor);
       const res = await api.get(`/admin/faymas/feed?${params.toString()}`);
       if (res.data?.success) {
+        if (res.data.data.blocked) {
+          setFaymasBlockedUrl(res.data.data.fallbackSearchUrl || "https://faymas.in/");
+        }
         const items = res.data.data.images || [];
         setFaymasImages((prev) => (append ? [...prev, ...items] : items));
         setFaymasCursor(res.data.data.nextCursor || null);
@@ -5090,6 +5133,56 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSavePersona} className="space-y-4 mt-4">
+              {/* ✨ AI Regional Persona Generator */}
+              <div className="bg-gradient-to-r from-purple-500/15 via-pink-500/10 to-purple-500/15 border border-purple-500/30 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-purple-300">✨ Auto-Generate Regional AI Persona with LLM</p>
+                    <p className="text-[11px] text-white/50">Pick a region/vibe and let AI craft a culturally authentic name, bio, slang, traits & prompt.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAiPersona}
+                    disabled={aiGeneratingPersona}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 transition shrink-0"
+                  >
+                    {aiGeneratingPersona ? "Generating..." : "✨ Generate with AI"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={aiGenRegion}
+                    onChange={(e) => setAiGenRegion(e.target.value)}
+                    placeholder="Region / Dialect (e.g. Mumbai Hinglish, London UK, Tokyo)"
+                    className="bg-[#0E0C1C] border border-white/10 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-purple-500"
+                  />
+                  <input
+                    type="text"
+                    value={aiGenStyleHint}
+                    onChange={(e) => setAiGenStyleHint(e.target.value)}
+                    placeholder="Optional vibe (e.g. bold flirty, shy poet, witty gamer)"
+                    className="bg-[#0E0C1C] border border-white/10 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {["Mumbai Hinglish", "Delhi Punjabi", "Bangalore Tech", "London British", "LatAm Spanish", "New York Witty", "Parisian French", "Tokyo Kawaii"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setAiGenRegion(preset)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] border transition ${
+                        aiGenRegion === preset
+                          ? "bg-purple-500/30 border-purple-400 text-white"
+                          : "bg-white/5 border-white/10 text-white/60 hover:text-white"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs text-white/70 mb-1">Persona Name</label>
@@ -5198,6 +5291,19 @@ export default function App() {
                         {faymasLoading ? "Loading..." : "Search"}
                       </button>
                     </div>
+                    {faymasBlockedUrl && (
+                      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5 flex items-center justify-between gap-2 text-[11px] text-amber-200">
+                        <span>Server-side fetch was blocked by Cloudflare. Open Faymas.in directly to search & copy image URLs:</span>
+                        <a
+                          href={faymasBlockedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2.5 py-1 rounded bg-amber-500 text-black font-bold shrink-0"
+                        >
+                          Open Faymas.in ↗
+                        </a>
+                      </div>
+                    )}
                     {faymasImages.length > 0 && (
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1">
                         {faymasImages.map((img) => {
