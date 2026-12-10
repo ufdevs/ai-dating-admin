@@ -647,6 +647,12 @@ export default function App() {
     try {
       const res = await api.post("/admin/notifications/trigger-ai-message");
       showToast(res.data?.message || "AI messages auto-sent to all users! 💌");
+      const notifRes = await api.get("/admin/notifications?page=1&limit=15").catch(() => null);
+      if (notifRes?.data?.success) {
+        setNotificationLogs(notifRes.data.data.logs || []);
+        setNotifTotalPages(notifRes.data.data.pagination?.totalPages || 1);
+        setNotifTotal(notifRes.data.data.pagination?.total || 0);
+      }
     } catch (err) {
       showToast("AI message broadcast error: " + (err.response?.data?.message || err.message));
     } finally {
