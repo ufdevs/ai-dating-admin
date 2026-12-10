@@ -349,6 +349,7 @@ export default function App() {
         if (g.imageSearchQuery) {
           setFaymasQuery(g.imageSearchQuery);
           setShowFaymasPicker(true);
+          loadFaymasImages(false, g.imageSearchQuery);
         }
         showToast(`Generated ${g.name} (${g.regionalSlang || aiGenRegion})! Now pick or paste photos.`);
       }
@@ -359,12 +360,13 @@ export default function App() {
     }
   };
 
-  const loadFaymasImages = async (append = false) => {
+  const loadFaymasImages = async (append = false, queryOverride = null) => {
     setFaymasLoading(true);
     setFaymasBlockedUrl("");
     try {
+      const activeQuery = (queryOverride !== null ? queryOverride : faymasQuery).trim();
       const params = new URLSearchParams({ limit: "20" });
-      if (faymasQuery.trim()) params.set("q", faymasQuery.trim());
+      if (activeQuery) params.set("q", activeQuery);
       if (append && faymasCursor) params.set("cursor", faymasCursor);
       const res = await api.get(`/admin/faymas/feed?${params.toString()}`);
       if (res.data?.success) {
