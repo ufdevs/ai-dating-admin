@@ -4880,6 +4880,15 @@ export default function App() {
                                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
                                     <XCircle className="w-3 h-3" /> {log.eventType}
                                   </span>
+                                ) : log.revenueMicros !== undefined && log.revenueMicros !== null ? (
+                                  <div className="space-y-0.5">
+                                    <span className="font-mono text-[11px] font-bold text-emerald-400">
+                                      ${((log.revenueMicros / 1_000_000) * 1000).toFixed(2)} eCPM
+                                    </span>
+                                    <p className="text-white/50 text-[10px] font-mono">
+                                      ${(log.revenueMicros / 1_000_000).toFixed(5)} {log.currencyCode || "USD"} ({log.revenuePrecision || "estimated"})
+                                    </p>
+                                  </div>
                                 ) : isFallback ? (
                                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                                     <Clock className="w-3 h-3" /> not_ready_fallback
@@ -4922,6 +4931,15 @@ export default function App() {
                                     </div>
                                     <p className="text-white/80 text-[11px] truncate" title={log.errorMessage}>
                                       {log.errorMessage || "No description provided"}
+                                    </p>
+                                  </div>
+                                ) : log.revenueMicros !== undefined && log.revenueMicros !== null ? (
+                                  <div className="space-y-0.5">
+                                    <span className="font-mono text-[11px] font-bold text-emerald-400">
+                                      ${((log.revenueMicros / 1_000_000) * 1000).toFixed(2)} eCPM
+                                    </span>
+                                    <p className="text-white/50 text-[10px] font-mono">
+                                      ${(log.revenueMicros / 1_000_000).toFixed(5)} {log.currencyCode || "USD"} ({log.revenuePrecision || "estimated"})
                                     </p>
                                   </div>
                                 ) : isFallback ? (
@@ -6313,6 +6331,28 @@ export default function App() {
                     <div>
                       <strong className="text-white/50 font-normal">Unit ID: </strong>
                       <span className="font-mono text-[10px]">{selectedAdLog.adUnitId || "None"}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Winning Bid Revenue (onPaidEvent) */}
+              {selectedAdLog.revenueMicros !== undefined && selectedAdLog.revenueMicros !== null && (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold text-emerald-300">
+                      Winning Impression Revenue (onPaidEvent)
+                    </div>
+                    <div className="text-[11px] text-white/60">
+                      Precision: {selectedAdLog.revenuePrecision || "estimated"} • Currency: {selectedAdLog.currencyCode || "USD"}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono">
+                    <div className="text-sm font-extrabold text-emerald-400">
+                      ${((selectedAdLog.revenueMicros / 1_000_000) * 1000).toFixed(2)} eCPM
+                    </div>
+                    <div className="text-[10px] text-white/50">
+                      ${(selectedAdLog.revenueMicros / 1_000_000).toFixed(6)} / impression
                     </div>
                   </div>
                 </div>
