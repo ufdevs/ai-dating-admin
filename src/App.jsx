@@ -202,6 +202,9 @@ export default function App() {
       customPersonaCreationEnabled: true,
       maintenanceMode: false,
     },
+    forceUpdate: false,
+    updateMessage: "A newer version of AI Dating is available. Please update to enjoy the latest companions and features!",
+    updateUrlAndroid: "https://play.google.com/store/apps/details?id=in.ai.dating",
   });
 
   // Users state
@@ -3084,6 +3087,48 @@ export default function App() {
                     </label>
                   </div>
                 ))}
+              </div>
+
+              {/* App Update Policy (Force vs Dismissable) */}
+              <div className="pt-4 border-t border-white/10 space-y-4">
+                <div className="flex items-center justify-between p-4 bg-[#0E0C1C] border border-white/5 rounded-xl">
+                  <div>
+                    <h4 className="font-semibold text-xs text-white">Force App Update (Non-Dismissable)</h4>
+                    <p className="text-[11px] text-white/40 mt-0.5">
+                      When ON, users on older Play Store builds must update to enter the app. When OFF, the update prompt is dismissable ("Later") and users can also check for updates in Settings.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                    <input
+                      type="checkbox"
+                      checked={!!sysConfig.forceUpdate}
+                      onChange={(e) => setSysConfig({ ...sysConfig, forceUpdate: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-500"></div>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1">Android Play Store URL</label>
+                    <input
+                      type="text"
+                      value={sysConfig.updateUrlAndroid || "https://play.google.com/store/apps/details?id=in.ai.dating"}
+                      onChange={(e) => setSysConfig({ ...sysConfig, updateUrlAndroid: e.target.value })}
+                      className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-white/60 mb-1">Update Prompt Message</label>
+                    <input
+                      type="text"
+                      value={sysConfig.updateMessage || ""}
+                      onChange={(e) => setSysConfig({ ...sysConfig, updateMessage: e.target.value })}
+                      className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-white/5 flex justify-end">
