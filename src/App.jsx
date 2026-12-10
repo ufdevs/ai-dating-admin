@@ -4910,7 +4910,7 @@ export default function App() {
 
                               {/* Error Diagnostics */}
                               <td className="py-3 px-4 max-w-xs">
-                                {log.errorCode !== undefined && log.errorCode !== null ? (
+                                {(log.errorCode !== undefined && log.errorCode !== null && String(log.errorCode).trim() !== "") || Boolean(log.errorMessage) ? (
                                   <div className="space-y-0.5">
                                     <div className="flex items-center gap-1.5">
                                       <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
@@ -6283,20 +6283,20 @@ export default function App() {
               </div>
 
               {/* Error Diagnostics Banner (if failed) */}
-              {(selectedAdLog.errorCode !== undefined && selectedAdLog.errorCode !== null) && (
+              {((selectedAdLog.errorCode !== undefined && selectedAdLog.errorCode !== null && String(selectedAdLog.errorCode).trim() !== "") || Boolean(selectedAdLog.errorMessage)) && (
                 <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-rose-500 text-white font-bold font-mono text-[11px]">
                       Error Code {selectedAdLog.errorCode}
                     </span>
                     <span className="text-rose-300 font-semibold text-xs">
-                      {selectedAdLog.errorCode === 3
+                      {String(selectedAdLog.errorCode) === "3"
                         ? "ERROR_CODE_NO_FILL (No ad inventory returned by Google/Meta bidding)"
-                        : selectedAdLog.errorCode === 1
+                        : String(selectedAdLog.errorCode) === "1"
                         ? "ERROR_CODE_INVALID_REQUEST (Invalid ad unit ID or placement configuration)"
-                        : selectedAdLog.errorCode === 2
+                        : String(selectedAdLog.errorCode) === "2"
                         ? "ERROR_CODE_NETWORK_ERROR (Network connection failed)"
-                        : selectedAdLog.errorCode === 0
+                        : String(selectedAdLog.errorCode) === "0"
                         ? "ERROR_CODE_INTERNAL_ERROR (Internal SDK error)"
                         : "Ad Mediation Failure"}
                     </span>
@@ -6329,7 +6329,9 @@ export default function App() {
 
                 {selectedAdLog.mediationResponses && selectedAdLog.mediationResponses.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedAdLog.mediationResponses.map((item, idx) => (
+                    {selectedAdLog.mediationResponses.map((item, idx) => {
+                      const adapterErr = item.error || item.adError;
+                      return (
                       <div
                         key={idx}
                         className="bg-[#0E0C1C] border border-white/5 rounded-xl p-3 space-y-1.5"
@@ -6346,13 +6348,14 @@ export default function App() {
                           <span>Ad Source: <strong className="text-white/70">{item.adSourceName || "None"}</strong></span>
                           {item.adSourceId && <span>ID: <strong className="text-white/70">{item.adSourceId}</strong></span>}
                         </div>
-                        {item.adError && (
+                        {adapterErr && (
                           <div className="mt-2 p-2 rounded bg-rose-500/10 border border-rose-500/20 text-[10px] text-rose-300 font-mono">
-                            Error {item.adError.code} ({item.adError.domain}): {item.adError.message}
+                            Error {adapterErr.code} ({adapterErr.domain}): {adapterErr.message}
                           </div>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="bg-[#0E0C1C] border border-white/5 rounded-xl p-4 text-center text-white/40 text-[11px]">
