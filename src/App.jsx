@@ -41,6 +41,7 @@ import {
   MousePointerClick,
   Cpu,
   Zap,
+  Crown,
 } from "lucide-react";
 import {
   AreaChart,
