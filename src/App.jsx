@@ -217,6 +217,13 @@ export default function App() {
   const [userPage, setUserPage] = useState(1);
   const [userTotalPages, setUserTotalPages] = useState(1);
   const [userToDelete, setUserToDelete] = useState(null); // Single user deletion modal
+  const [subModalUser, setSubModalUser] = useState(null);
+  const [subTier, setSubTier] = useState("premium");
+  const [subDays, setSubDays] = useState(30);
+  const [badgeModalTarget, setBadgeModalTarget] = useState(null); // user object or "ALL"
+  const [badgeCount, setBadgeCount] = useState(3);
+  const [badgeTitle, setBadgeTitle] = useState("");
+  const [badgeBody, setBadgeBody] = useState("");
   const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [isDeleteAllModalOpen, setIsDeleteAllModalOpen] = useState(false); // Bulk wipe modal
   const [deleteAllConfirmText, setDeleteAllConfirmText] = useState("");
@@ -1081,6 +1088,44 @@ export default function App() {
       fetchData();
     } catch (err) {
       showToast("Error: " + err.message);
+    }
+  };
+
+  const handleAssignSubscription = async (e) => {
+    e.preventDefault();
+    if (!subModalUser) return;
+    try {
+      const res = await api.post(`/admin/users/${subModalUser._id}/assign-subscription`, {
+        tier: subTier,
+        days: Number(subDays) || 30,
+      });
+      showToast(res.data?.message || "Subscription updated!");
+      setSubModalUser(null);
+      fetchData();
+    } catch (err) {
+      showToast("Error: " + (err.response?.data?.message || err.message));
+    }
+  };
+
+  const handleSendBadgeAttention = async (e) => {
+    e.preventDefault();
+    if (!badgeModalTarget) return;
+    try {
+      const url =
+        badgeModalTarget === "ALL"
+          ? "/admin/users/broadcast-badge"
+          : `/admin/users/${badgeModalTarget._id}/send-badge`;
+      const res = await api.post(url, {
+        badgeCount: Number(badgeCount) || 3,
+        title: badgeTitle.trim(),
+        body: badgeBody.trim(),
+      });
+      showToast(res.data?.message || "Attention badge dispatched!");
+      setBadgeModalTarget(null);
+      setBadgeTitle("");
+      setBadgeBody("");
+    } catch (err) {
+      showToast("Error: " + (err.response?.data?.message || err.message));
     }
   };
 
@@ -3221,6 +3266,18 @@ export default function App() {
                   </select>
                   <button
                     onClick={() => {
+                      setBadgeCount(3);
+                      setBadgeTitle("");
+                      setBadgeBody("");
+                      setBadgeModalTarget("ALL");
+                    }}
+                    className="px-3.5 py-2 bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shrink-0 shadow-sm"
+                    title="Send red app-icon attention badge & alert to all active users"
+                  >
+                    <Bell className="w-3.5 h-3.5" /> Badge All
+                  </button>
+                  <button
+                    onClick={() => {
                       setDeleteAllConfirmText("");
                       setIsDeleteAllModalOpen(true);
                     }}
@@ -3309,6 +3366,29 @@ export default function App() {
                         <td>{u.onboardingComplete ? "✅ Yes" : "⏳ Pending"}</td>
                         <td className="text-right pr-2">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => {
+                                setSubTier(u.subscriptionTier === "free" ? "premium" : u.subscriptionTier || "premium");
+                                setSubDays(30);
+                                setSubModalUser(u);
+                              }}
+                              className="px-2 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded text-[11px] font-semibold transition flex items-center gap-1"
+                              title="Assign subscription tier to this user"
+                            >
+                              <Crown className="w-3 h-3" /> Sub
+                            </button>
+                            <button
+                              onClick={() => {
+                                setBadgeCount(3);
+                                setBadgeTitle("");
+                                setBadgeBody("");
+                                setBadgeModalTarget(u);
+                              }}
+                              className="px-2 py-1 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/30 rounded text-[11px] font-semibold transition flex items-center gap-1"
+                              title="Send red app-icon attention badge to this user"
+                            >
+                              <Bell className="w-3 h-3" /> Badge
+                            </button>
                             <button
                               onClick={() => handleOpenConversationsForUser(u)}
                               className="px-2 py-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30 rounded text-[11px] font-semibold transition flex items-center gap-1"
@@ -5861,6 +5941,152 @@ export default function App() {
       )}
 
       {/* SINGLE USER DELETE CONFIRMATION MODAL */}
+      {/* Assign Subscription Modal */}
+      {subModalUser && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAssignSubscription}
+            className="bg-[#161329] border border-white/10 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-white flex items-center gap-2">
+                <Crown className="w-4 h-4 text-amber-400" /> Assign Subscription
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSubModalUser(null)}
+                className="text-white/40 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-white/60">
+              User: <strong className="text-white">{subModalUser.name || subModalUser.email}</strong> ({subModalUser.email})
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] text-white/60 mb-1">Tier</label>
+                <select
+                  value={subTier}
+                  onChange={(e) => setSubTier(e.target.value)}
+                  className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+                >
+                  <option value="premium">Premium (Max / VIP)</option>
+                  <option value="basic">Basic</option>
+                  <option value="free">Free (Revoke)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-white/60 mb-1">Duration (Days)</label>
+                <select
+                  value={subDays}
+                  onChange={(e) => setSubDays(Number(e.target.value))}
+                  disabled={subTier === "free"}
+                  className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white disabled:opacity-40"
+                >
+                  <option value={7}>7 Days</option>
+                  <option value={30}>30 Days (Monthly)</option>
+                  <option value={90}>90 Days</option>
+                  <option value={365}>365 Days (Yearly)</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSubModalUser(null)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/70"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-pink-500 rounded-xl text-xs font-bold text-white"
+              >
+                Apply Subscription
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Send False Attention Badge Modal */}
+      {badgeModalTarget && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSendBadgeAttention}
+            className="bg-[#161329] border border-white/10 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-white flex items-center gap-2">
+                <Bell className="w-4 h-4 text-pink-400" /> Send App-Icon Red Badge
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBadgeModalTarget(null)}
+                className="text-white/40 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-white/60">
+              Target:{" "}
+              <strong className="text-white">
+                {badgeModalTarget === "ALL"
+                  ? "All Active Users"
+                  : `${badgeModalTarget.name || badgeModalTarget.email} (${badgeModalTarget.email})`}
+              </strong>
+            </p>
+            <div>
+              <label className="block text-[11px] text-white/60 mb-1">Red Badge Count (1–99)</label>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={badgeCount}
+                onChange={(e) => setBadgeCount(e.target.value)}
+                className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-white/60 mb-1">Custom Title (Optional)</label>
+              <input
+                type="text"
+                value={badgeTitle}
+                onChange={(e) => setBadgeTitle(e.target.value)}
+                placeholder="Leave blank for companion message title..."
+                className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-white/60 mb-1">Custom Message (Optional)</label>
+              <input
+                type="text"
+                value={badgeBody}
+                onChange={(e) => setBadgeBody(e.target.value)}
+                placeholder="Leave blank for personalized companion message..."
+                className="w-full bg-[#0E0C1C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBadgeModalTarget(null)}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-xs text-white/70"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-600 rounded-xl text-xs font-bold text-white"
+              >
+                Send Badge & Alert
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {userToDelete && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#161329] border border-red-500/30 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
